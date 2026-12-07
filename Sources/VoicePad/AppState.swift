@@ -383,8 +383,9 @@ final class AppState {
                 + " voiced=\(String(format: "%.2f", signal.voicedRatio)) active=\(activeSampleCount)"
         )
         if signal.isSilent {
-            vpLog("[AppState] silent take — not transcribing")
-            phase = .error("没听到声音")
+            let message = signal.silenceMessage(device: audioEngine.actualInputName)
+            vpLog("[AppState] silent take — not transcribing (\(message))")
+            phase = .error(message)
             updateOverlay()
             scheduleIdleReset(after: 2)
             return

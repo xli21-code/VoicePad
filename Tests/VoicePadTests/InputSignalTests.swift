@@ -66,4 +66,26 @@ struct InputSignalTests {
         #expect(!signal.isSilent)
         #expect(signal.voicedRatio < 0.05)
     }
+
+    /// Digital silence is a dead route, not a quiet speaker, so the overlay has to name
+    /// the device: the fix is in the app feeding it, not in the user's voice.
+    @Test("A take of digital zeros names the bound device")
+    func digitalZerosNameTheDevice() {
+        let silent = InputSignal.analyze([Float](repeating: 0, count: 16_000))
+        #expect(silent.silenceMessage(device: "BlackHole 2ch") == "「BlackHole 2ch」没有信号")
+        #expect(silent.silenceMessage(device: nil) == "输入设备没有信号")
+        #expect(silent.silenceMessage(device: "") == "输入设备没有信号")
+    }
+
+    /// A real microphone always has a noise floor, so a quiet take is the speaker's
+    /// problem and keeps the plain wording rather than blaming the device.
+    @Test("A quiet take with a noise floor keeps the plain wording")
+    func noiseFloorStaysAPlainMiss() {
+        let noise = (0..<16_000).map { index in
+            Float(index % 3) * 0.0004 - 0.0004
+        }
+        let signal = InputSignal.analyze(noise)
+        #expect(signal.isSilent)
+        #expect(signal.silenceMessage(device: "BlackHole 2ch") == "没听到声音")
+    }
 }

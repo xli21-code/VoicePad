@@ -29,6 +29,19 @@ struct InputSignal: Equatable {
         peak < Self.peakFloor
     }
 
+    /// What the overlay should say about a take that carried nothing.
+    ///
+    /// Pure digital zeros never come from a real microphone — even a quiet room has a
+    /// noise floor — so `peak == 0` means the route itself produced nothing: a loopback
+    /// device with nothing feeding it, or a device CoreAudio stopped feeding after it
+    /// renumbered. Naming that device is the difference between the user checking their
+    /// voice and checking the app upstream of this one.
+    func silenceMessage(device: String?) -> String {
+        guard peak == 0 else { return "没听到声音" }
+        guard let device, !device.isEmpty else { return "输入设备没有信号" }
+        return "「\(device)」没有信号"
+    }
+
     static func analyze(_ samples: [Float]) -> InputSignal {
         guard !samples.isEmpty else {
             return InputSignal(peak: 0, rms: 0, voicedRatio: 0)
