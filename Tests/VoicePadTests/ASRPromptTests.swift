@@ -14,16 +14,21 @@ struct ASRPromptTests {
     @Test("Includes the domain terms that broke without a prompt")
     func includesBaseTerms() {
         let prompt = ASRPrompt.build()
-        for term in ["VoicePad", "Magpie", "Qwen3-ASR", "CER", "tail latency"] {
+        for term in ["VoicePad", "Magpie", "Qwen3-ASR", "CER", "config schema"] {
             #expect(prompt.contains(term))
         }
     }
 
-    @Test("Adds Latin vocabulary terms and skips Chinese-only ones")
+    /// Chinese names are the whole reason the prompt exists (docs/eval-asr-prompt.md): the
+    /// acoustic model gets 东方君信 wrong as 东方军信, and neither the rewriter nor an alias
+    /// table can recover the right characters. They therefore ride in the same budget as the
+    /// Latin terms instead of being filtered out by script.
+    @Test("Adds the vocabulary, Latin terms and Chinese names alike")
     func mergesVocabulary() {
         let prompt = ASRPrompt.build(vocabulary: ["盛冠达", "OpenAI", "火富牛"])
         #expect(prompt.contains("OpenAI"))
-        #expect(!prompt.contains("盛冠达"))
+        #expect(prompt.contains("盛冠达"))
+        #expect(prompt.contains("火富牛"))
     }
 
     @Test("Stays inside Whisper's prompt budget")
